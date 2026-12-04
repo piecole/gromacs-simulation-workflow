@@ -322,7 +322,9 @@ else
     # Energy minimization.
     echo "Energy minimization..."
     "$GMX" grompp -f minim.mdp -c struc_solv_ions.gro -p topol.top -o em.tpr
-    "$GMX" mdrun -v -deffnm em -s em.tpr -ntmpi 1
+    # gmx_mpi is a real-MPI build: -ntmpi is thread-MPI only and fatals here.
+    # Use OpenMP threads via -ntomp / OMP_NUM_THREADS instead.
+    "$GMX" mdrun -v -deffnm em -s em.tpr -ntomp 16
     echo "Potential" | "$GMX" energy -f em.edr -o potential.xvg
     if [ $? -ne 0 ]; then
          echo "Energy minimization failed."
@@ -332,7 +334,7 @@ else
     # NVT equilibration.
     echo "Temperature equilibration..."
     "$GMX" grompp -f nvt.mdp -c em.gro -r em.gro -p topol.top -o nvt.tpr
-    "$GMX" mdrun -deffnm nvt -s nvt.tpr -ntmpi 1 -ntomp 16
+    "$GMX" mdrun -deffnm nvt -s nvt.tpr -ntomp 16
     echo "Temperature" | "$GMX" energy -f nvt.edr -o temperature.xvg
     if [ $? -ne 0 ]; then
          echo "NVT equilibration failed."
@@ -343,7 +345,7 @@ else
     echo "Pressure equilibration..."
     "$GMX" grompp -f npt.mdp -c nvt.gro -r nvt.gro -t nvt.cpt \
               -p topol.top -o npt.tpr
-    "$GMX" mdrun -deffnm npt -s npt.tpr -ntmpi 1 -ntomp 16
+    "$GMX" mdrun -deffnm npt -s npt.tpr -ntomp 16
     echo "Pressure" | "$GMX" energy -f npt.edr -o pressure.xvg
     echo "Density" | "$GMX" energy -f npt.edr -o density.xvg
     if [ $? -ne 0 ]; then
@@ -383,7 +385,7 @@ run_production() {
                         -cpi md_0_1.cpt \
                         -px md_0_1_pullx.xvg \
                         -pf md_0_1_pullf.xvg \
-                        -ntmpi 1 -ntomp 16 \
+                        -ntomp 16 \
                         -nb gpu \
                         -pme gpu \
                         -v -stepout 10000 2> md_0_1_error.log
@@ -391,7 +393,7 @@ run_production() {
               "$GMX" mdrun -deffnm md_0_1 \
                         -s md_0_1.tpr \
                         -cpi md_0_1.cpt \
-                        -ntmpi 1 -ntomp 16 \
+                        -ntomp 16 \
                         -nb gpu \
                         -pme gpu \
                         -v -stepout 10000 2> md_0_1_error.log
@@ -424,7 +426,7 @@ run_production() {
          echo "Executing production run. See readout at $run_dir/md_0_1_error.log"
          "$GMX" mdrun -deffnm md_0_1 \
                    -s md_0_1.tpr \
-                   -ntmpi 1 -ntomp 16 \
+                   -ntomp 16 \
                    -nb gpu \
                    -pme gpu \
                    -v -stepout 10000 2> md_0_1_error.log
@@ -441,7 +443,7 @@ run_production() {
     "$GMX" mdrun -s md_0_1_energy.tpr \
               -rerun md_0_1.xtc \
               -deffnm md_0_1_energy \
-              -ntmpi 1 -nb cpu 2> md_0_1_energy.log
+              -ntomp 16 -nb cpu 2> md_0_1_energy.log
     if [ $? -ne 0 ]; then
          echo "Energy calculation failed. Check $run_dir/md_0_1_energy.log for details."
          exit 1
