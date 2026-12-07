@@ -48,6 +48,14 @@ if [ $# -lt 2 ]; then
     exit 1
 fi
 
+# Capture the full invocation before shift/getopts consume the args.
+full_cmd="$0 $*"
+echo "------- command -------"
+echo "$full_cmd"
+echo "SLURM_JOB_ID: ${SLURM_JOB_ID:-n/a}"
+echo "SLURM_JOB_PARTITION: ${SLURM_JOB_PARTITION:-n/a}"
+echo "------------------------"
+
 echo "------- git info -------"
 echo "commit:"
 git rev-parse HEAD
