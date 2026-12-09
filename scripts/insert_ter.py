@@ -9,9 +9,10 @@ illegal extra atoms on a mid-chain residue, e.g.
     Atom OT1 in residue GLY 213 was not found in rtp entry GLY ...
 
 This script restores the chain breaks. Every chain produced by a prior
-CHARMM pdb2gmx run is capped COO-, so each chain end is the residue carrying
-the terminal oxygens. We drop any existing TER lines and emit a fresh TER
-after each residue that contains a terminal oxygen.
+CHARMM pdb2gmx run is capped with either COO- (carrying OT1/OT2/OXT) or
+CT2 amide (carrying NT), so each chain end is the residue carrying one of
+those C-terminal atoms. We drop any existing TER lines and emit a fresh TER
+after each such residue.
 
 Usage
 -----
@@ -23,7 +24,8 @@ inter-chain disulfide).
 
 import argparse
 
-TERMINAL_OXYGENS = {"OT1", "OT2", "OXT", "O1", "O2"}
+# Carboxylate oxygens (COO-/COOH) and CT2 amide nitrogen (NT).
+TERMINAL_ATOMS = {"OT1", "OT2", "OXT", "O1", "O2", "NT"}
 
 
 def residue_key(line):
@@ -67,7 +69,7 @@ def insert_ter(in_path, out_path):
                 current_key = key
                 current_is_terminal = False
 
-            if atom_name(line) in TERMINAL_OXYGENS:
+            if atom_name(line) in TERMINAL_ATOMS:
                 current_is_terminal = True
             out.append(line)
         else:
