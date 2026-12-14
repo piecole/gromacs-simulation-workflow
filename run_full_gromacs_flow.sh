@@ -49,7 +49,12 @@ if [ $# -lt 2 ]; then
 fi
 
 # Capture the full invocation before shift/getopts consume the args.
-full_cmd="$0 $*"
+# printf %q shell-escapes each arg so quoted strings (e.g. -c '1 2 ...')
+# stay distinguishable from separate arguments in the log.
+full_cmd=$(printf '%q' "$0")
+for arg in "$@"; do
+    full_cmd+=" $(printf '%q' "$arg")"
+done
 echo "------- command -------"
 echo "$full_cmd"
 echo "SLURM_JOB_ID: ${SLURM_JOB_ID:-n/a}"
